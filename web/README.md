@@ -33,19 +33,30 @@ pnpm lint       # oxlint
 
 Copy `.env.example` to `.env` to change the public app name.
 
+`pnpm dev` proxies `/api` to the Go server at `http://localhost:8080`. The
+browser therefore sees one origin, so the session cookie stays first-party and
+no CORS setup is needed. Start the API first (see `../server/server/README.md`).
+
 ## Structure
 
 ```text
 env.ts                    typed client env schema
-vite.config.ts            start mode, file routes, Tailwind
+vite.config.ts            start mode, file routes, Tailwind, /api proxy
 src/
-  App.tsx                 application root: router and page shell
+  App.tsx                 application root: AuthProvider, router, page shell
   Document.tsx            HTML document shell
   router.ts               one router instance from the file-route manifest
   routes/
-    index.tsx             /
+    index.tsx             / (auth-aware landing)
+    login.tsx             /login
+    signup.tsx            /signup
     [...404].tsx          catch-all with a 404 status
+  components/auth/        sign-in form and provider icons
   components/ui/          solid-ui components you own
+  lib/api.ts              typed auth API client and ApiError
+  lib/api-codes.ts        generated API error codes; do not edit
+  lib/auth.tsx            AuthProvider and useAuth session context
+  lib/auth-messages.ts    API failure code to user-facing copy
   lib/utils.ts            cn() helper for class merging
   solid-ui.css            generated theme tokens; do not edit
   App.css                 Tailwind import and app styles
@@ -57,6 +68,23 @@ with:
 ```sh
 pnpm dlx solidui-cli@latest add <component>
 ```
+
+## Auth
+
+Auth is session based. The API sets an opaque `HttpOnly` cookie; the app never
+stores a token in JavaScript. `AuthProvider` (`src/lib/auth.tsx`) loads
+`GET /api/auth/session` and `GET /api/auth/providers` once at startup, then
+exposes the current user and `signIn`, `signUp`, `signOut`, and `refresh` to
+components through `useAuth()`.
+
+`/login` and `/signup` share `AuthForm`. The form validates with valibot, then
+calls the API and navigates home. Social buttons only render when the matching
+provider is configured on the server. OAuth start is a full-page navigation to
+`/api/auth/oauth/<provider>/start`, so the browser follows the provider redirect
+and returns to `/login`.
+
+The API redirects OAuth failures back to `/login?error=<code>`. The login page
+maps those codes to readable messages with `src/lib/auth-messages.ts`.
 
 ## Styling
 
@@ -74,3 +102,8 @@ styles in `src/App.css`; `src/solid-ui.css` is rewritten by the CLI.
 
 `pnpm start` runs the Node server on `PORT` (default `3000`). Set
 `VITE_APP_NAME` at build time; `VITE_` values are embedded in the bundle.
+
+The app calls the API with relative `/api` paths and no `VITE_API_URL`. In every
+supported deployment the API is same-origin with the web app: put a reverse
+proxy in front of both, or proxy `/api` to the Go server as `pnpm dev` does.
+Point the API's `PUBLIC_API_URL` at this origin so OAuth callbacks return here.
