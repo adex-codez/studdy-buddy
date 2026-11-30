@@ -107,7 +107,7 @@ func lowCostHasher() auth.PasswordHasher {
 	}
 }
 
-func jsonRequest(method, path string, body any) *http.Request {
+func jsonRequest(path string, body any) *http.Request {
 	var reader *bytes.Reader
 	if body == nil {
 		reader = bytes.NewReader(nil)
@@ -116,7 +116,7 @@ func jsonRequest(method, path string, body any) *http.Request {
 		reader = bytes.NewReader(encoded)
 	}
 
-	request := httptest.NewRequest(method, path, reader)
+	request := httptest.NewRequest(http.MethodPost, path, reader)
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Origin", "http://web.test")
 
@@ -148,7 +148,7 @@ func TestSignUpSetsSessionCookie(t *testing.T) {
 	server := newTestServer(t, false)
 
 	recorder := httptest.NewRecorder()
-	server.engine.ServeHTTP(recorder, jsonRequest(http.MethodPost, "/api/auth/signup", map[string]string{
+	server.engine.ServeHTTP(recorder, jsonRequest("/api/auth/signup", map[string]string{
 		"email":       "ada@example.com",
 		"password":    "correct horse",
 		"displayName": "Ada Lovelace",
@@ -210,7 +210,7 @@ func TestSignUpValidation(t *testing.T) {
 	server := newTestServer(t, false)
 
 	recorder := httptest.NewRecorder()
-	server.engine.ServeHTTP(recorder, jsonRequest(http.MethodPost, "/api/auth/signup", map[string]string{
+	server.engine.ServeHTTP(recorder, jsonRequest("/api/auth/signup", map[string]string{
 		"email":    "not-an-email",
 		"password": "short",
 	}))
@@ -242,7 +242,7 @@ func TestSignUpRequiresJSONAndAllowedOrigin(t *testing.T) {
 		t.Errorf("text/plain status = %d, want 400", plainRecorder.Code)
 	}
 
-	foreign := jsonRequest(http.MethodPost, "/api/auth/signup", map[string]string{
+	foreign := jsonRequest("/api/auth/signup", map[string]string{
 		"email":    "a@b.com",
 		"password": "correct horse",
 	})
@@ -261,7 +261,7 @@ func TestSignInAndSignOut(t *testing.T) {
 	server := newTestServer(t, false)
 
 	signUp := httptest.NewRecorder()
-	server.engine.ServeHTTP(signUp, jsonRequest(http.MethodPost, "/api/auth/signup", map[string]string{
+	server.engine.ServeHTTP(signUp, jsonRequest("/api/auth/signup", map[string]string{
 		"email":    "ada@example.com",
 		"password": "correct horse",
 	}))
@@ -270,7 +270,7 @@ func TestSignInAndSignOut(t *testing.T) {
 	}
 
 	wrong := httptest.NewRecorder()
-	server.engine.ServeHTTP(wrong, jsonRequest(http.MethodPost, "/api/auth/login", map[string]string{
+	server.engine.ServeHTTP(wrong, jsonRequest("/api/auth/login", map[string]string{
 		"email":    "ada@example.com",
 		"password": "wrong password",
 	}))
@@ -282,7 +282,7 @@ func TestSignInAndSignOut(t *testing.T) {
 	}
 
 	login := httptest.NewRecorder()
-	server.engine.ServeHTTP(login, jsonRequest(http.MethodPost, "/api/auth/login", map[string]string{
+	server.engine.ServeHTTP(login, jsonRequest("/api/auth/login", map[string]string{
 		"email":    "ada@example.com",
 		"password": "correct horse",
 	}))
@@ -494,7 +494,7 @@ func TestSecureModeUsesHostPrefixAndSameSiteNone(t *testing.T) {
 	server := newTestServer(t, true)
 
 	recorder := httptest.NewRecorder()
-	server.engine.ServeHTTP(recorder, jsonRequest(http.MethodPost, "/api/auth/signup", map[string]string{
+	server.engine.ServeHTTP(recorder, jsonRequest("/api/auth/signup", map[string]string{
 		"email":    "ada@example.com",
 		"password": "correct horse",
 	}))

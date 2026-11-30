@@ -38,6 +38,9 @@ func TestLoadAuthDefaults(t *testing.T) {
 	if cfg.Auth.WebAppURL != DefaultWebAppURL {
 		t.Errorf("WebAppURL = %q, want %q", cfg.Auth.WebAppURL, DefaultWebAppURL)
 	}
+	if cfg.Auth.PublicAPIURL != DefaultWebAppURL {
+		t.Errorf("PublicAPIURL = %q, want the web origin %q", cfg.Auth.PublicAPIURL, DefaultWebAppURL)
+	}
 	if cfg.Auth.Google.Enabled() || cfg.Auth.Apple.Enabled() {
 		t.Error("a provider is enabled without credentials")
 	}

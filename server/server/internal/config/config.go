@@ -66,7 +66,6 @@ const (
 	DefaultShutdownTimeout = 10 * time.Second
 	DefaultSessionTTL      = 30 * 24 * time.Hour
 	DefaultWebAppURL       = "http://localhost:3000"
-	DefaultPublicAPIURL    = "http://localhost:8080"
 )
 
 // LoadDotEnv loads a .env file from the working directory when one exists.
@@ -146,7 +145,10 @@ func loadAuth() (AuthConfig, error) {
 		return AuthConfig{}, err
 	}
 
-	publicAPIURL, err := absoluteURL("PUBLIC_API_URL", DefaultPublicAPIURL)
+	// The browser reaches /api through the web origin, so that is the default
+	// OAuth callback origin. A deployment that serves the API elsewhere sets
+	// PUBLIC_API_URL explicitly.
+	publicAPIURL, err := absoluteURL("PUBLIC_API_URL", webAppURL)
 	if err != nil {
 		return AuthConfig{}, err
 	}

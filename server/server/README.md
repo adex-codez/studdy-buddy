@@ -61,6 +61,11 @@ Feature code is grouped by feature, with separate handler, service, and reposito
 
 ```text
 cmd/server                 application composition and process lifecycle
+internal/auth/handler     HTTP transport for sign-up, sign-in, session, OAuth
+internal/auth/service     auth use cases: sign-up, sign-in, sessions, identity linking
+internal/auth/repository  auth persistence interface and PostgreSQL adapter
+internal/auth/oauth       Google and Apple OIDC clients, PKCE, Apple client secret
+internal/auth/storefake   in-memory store used by service and handler tests
 internal/health/handler   HTTP transport and response mapping for health checks
 internal/health/service   health check behavior
 internal/health/repository persistence interface and PostgreSQL adapter for health checks
@@ -72,6 +77,69 @@ internal/router        route registration and middleware setup
 ```
 
 Within a feature, dependencies flow from handler to service to repository. The composition point wires concrete adapters together, which keeps HTTP code independent of PostgreSQL and makes each layer replaceable in tests. Shared application errors live in `internal/service`.
+
+## Auth
+
+Auth uses server-side sessions, not JWT app tokens. Sign-up and sign-in create a
+session row and set an opaque `HttpOnly` cookie. The cookie holds 32 random
+bytes as base64url; only its SHA-256 digest is stored in `sessions.token_hash`.
+Sessions last `SESSION_TTL` (default 30 days) and are deleted on sign-out.
+
+Endpoints under `/api/auth`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/signup` | Create an account with email and password. |
+| `POST` | `/login` | Sign in with email and password. |
+| `POST` | `/logout` | Delete the current session and clear the cookie. |
+| `GET` | `/session` | Return the signed-in user, or `401 unauthorized`. |
+| `GET` | `/providers` | Report which social providers are configured. |
+| `GET` | `/oauth/:provider/start` | Begin Google or Apple sign-in. |
+| `GET`/`POST` | `/oauth/:provider/callback` | Finish sign-in; Apple uses `form_post`. |
+
+Passwords use Argon2id in PHC format. Social sign-in uses OpenID Connect with
+authorization code + PKCE + nonce + a state cookie, and the ID token is
+verified against the provider's keys. Apple's client secret is an ES256 JWT
+signed with the configured `.p8` key. A social identity is keyed by
+`(provider, subject)`. It auto-links to an existing account only when that
+account's email is already verified, so a password sign-up cannot be claimed by
+pre-registering an address.
+
+### Configuration
+
+Copy `.env.example` to `.env` and set:
+
+| Variable | Purpose |
+| --- | --- |
+| `WEB_APP_URL` | Public web origin; OAuth errors redirect here. |
+| `PUBLIC_API_URL` | Browser-facing origin that serves `/api`; OAuth redirect URLs derive from it. |
+| `SESSION_TTL` | Session lifetime, for example `720h`. |
+| `SESSION_COOKIE_SECURE` | Set `true` behind HTTPS. Required for Apple. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth client. Leave empty to disable. |
+| `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Apple Services ID and signing key. Leave empty to disable. |
+
+`PUBLIC_API_URL` defaults to `WEB_APP_URL`. In development the Vite server
+proxies `/api` to this server, so the browser-facing origin is
+`http://localhost:3000`, not `8080`. Register this callback URL with each
+provider:
+
+```text
+http://localhost:3000/api/auth/oauth/google/callback
+http://localhost:3000/api/auth/oauth/apple/callback
+```
+
+Apple sign-in requires HTTPS because its `form_post` callback needs
+`SameSite=None`, which browsers reject on plain HTTP. Use a tunnel or a local
+TLS proxy to test Apple locally.
+
+### Migration
+
+The auth schema is in `db/migrations/00001_create_auth.sql` and creates `users`,
+`sessions`, and `oauth_accounts`. Apply it before starting the API:
+
+```powershell
+.\task.ps1 migrate-up
+```
 
 ## Health check
 
@@ -127,7 +195,8 @@ Lint configuration lives in `.golangci.yml`. `.\task.ps1 lint` runs golangci-lin
 
 ## Migrations for future schema changes
 
-Add Goose migration files to `db/migrations` before running these commands. The health endpoint does not require migrations.
+Auth requires the migrations in `db/migrations`; health checks do not. Add new
+Goose files there before running these commands.
 
 PowerShell:
 
@@ -149,7 +218,9 @@ go run ./cmd/migrate up
 go run ./cmd/migrate down
 ```
 
-Migration files belong in `db/migrations` and are executed by Goose. The directory is currently empty because the health endpoint only checks whether PostgreSQL accepts a connection.
+Migration files belong in `db/migrations` and are executed by Goose. The
+directory contains `00001_create_auth.sql`; add new files for later schema
+changes.
 
 ## sqlc
 
