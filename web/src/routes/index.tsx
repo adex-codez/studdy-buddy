@@ -1,50 +1,114 @@
-import { For, createSignal } from 'solid-js';
+import { Show, createSignal } from 'solid-js';
 
 import { Button } from '~/components/ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '~/components/ui/card';
-
-const stack = ['Solid 2', 'Vite start mode', 'Tailwind CSS 4', 'solid-ui'];
+import { useAuth } from '~/lib/auth';
 
 export default function Home() {
-  const [clicks, setClicks] = createSignal(0);
+  const auth = useAuth();
+  const [signOutError, setSignOutError] = createSignal('');
+  const [signingOut, setSigningOut] = createSignal(false);
+
+  async function handleSignOut() {
+    setSignOutError('');
+    setSigningOut(true);
+    try {
+      await auth.signOut();
+    } catch {
+      setSignOutError('Could not sign out. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <main class="flex min-h-screen items-center justify-center p-6">
-      <Card class="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Studdy Buddy</CardTitle>
-          <CardDescription>
-            The web app is wired. Start in <code>src/routes/index.tsx</code>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent class="flex flex-col gap-4">
-          <ul class="flex flex-wrap gap-2">
-            <For each={stack}>
-              {(item) => (
-                <li class="rounded-full border px-3 py-1 text-xs text-muted-foreground">
-                  {item}
-                </li>
-              )}
-            </For>
-          </ul>
-          <div class="flex items-center gap-3">
-            <Button onClick={() => setClicks((count) => count + 1)}>
-              Clicks: {clicks()}
-            </Button>
-            <span class="text-sm text-muted-foreground">Hydration works.</span>
-          </div>
-        </CardContent>
-        <CardFooter class="text-xs text-muted-foreground">
-          Server-rendered by SolidStart, styled with Tailwind and solid-ui.
-        </CardFooter>
-      </Card>
+      <div class="w-full max-w-md">
+        <Show fallback={<LoadingCard />} when={auth.user() !== undefined}>
+          <Show fallback={<SignedOutCard />} when={auth.user()}>
+            {(user) => (
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    Welcome, {user().displayName || user().email}
+                  </CardTitle>
+                  <CardDescription>
+                    Your Studdy Buddy account is ready.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent class="flex flex-col gap-4">
+                  <div class="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+                    <p class="font-medium break-all">{user().email}</p>
+                    <p class="text-muted-foreground">
+                      {user().hasPassword
+                        ? 'Email and password sign-in'
+                        : 'Social sign-in'}
+                    </p>
+                  </div>
+
+                  <Show when={signOutError()}>
+                    {(message) => (
+                      <p
+                        class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                        role="alert"
+                      >
+                        {message()}
+                      </p>
+                    )}
+                  </Show>
+
+                  <Button
+                    disabled={signingOut()}
+                    onClick={() => void handleSignOut()}
+                    size="lg"
+                    variant="outline"
+                  >
+                    {signingOut() ? 'Signing out…' : 'Sign out'}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </Show>
+        </Show>
+      </div>
     </main>
+  );
+}
+
+function LoadingCard() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Studdy Buddy</CardTitle>
+        <CardDescription>Checking your session…</CardDescription>
+      </CardHeader>
+    </Card>
+  );
+}
+
+function SignedOutCard() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Studdy Buddy</CardTitle>
+        <CardDescription>
+          Sign in or create an account to start studying.
+        </CardDescription>
+      </CardHeader>
+      <CardContent class="flex flex-col gap-2">
+        <Button as="a" href="/signup" size="lg">
+          Create an account
+        </Button>
+        <Button as="a" href="/login" size="lg" variant="outline">
+          Sign in
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

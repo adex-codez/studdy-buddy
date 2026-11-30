@@ -17,12 +17,16 @@ export default defineConfig({
   ],
   server: {
     port: 3000,
+    proxy: {
+      // Keep auth same-origin so the session cookie stays first-party.
+      '/api': 'http://localhost:8080',
+    },
   },
   test: {
     globals: false,
     environment: 'jsdom',
     setupFiles: ['./vitest-setup.ts'],
-    include: ['src/**/*.test.tsx'],
+    include: ['src/**/*.test.{ts,tsx}'],
   },
   build: {
     target: 'esnext',
