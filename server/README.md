@@ -224,13 +224,19 @@ changes.
 
 ## sqlc
 
-Application SQL queries belong in `db/queries`, and generated code is written to `internal/database/generated`.
+Application SQL queries belong in `db/queries`, and generated code is written to
+`internal/database/generated`. Auth queries live in `db/queries/auth.sql`; the
+repository adapter in `internal/auth/repository` calls the generated methods and
+maps the rows to domain types.
 
 ```sh
 go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.28.0 generate
 ```
 
-The `Makefile` provides equivalent commands where GNU Make is available: `make run`, `make migrate-up`, `make migrate-down`, and `make sqlc`.
+Run generation after changing a query or the schema, and commit the regenerated
+files. The `Makefile` provides equivalent commands where GNU Make is available:
+`make run`, `make migrate-up`, `make migrate-down`, and `make sqlc`;
+`.\task.ps1 generate` runs sqlc on PowerShell.
 
 ## API error codes
 
