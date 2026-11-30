@@ -39,6 +39,7 @@ function stubFetch(
 describe('auth api', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   test('signIn posts JSON to the session endpoint', async () => {
@@ -151,5 +152,19 @@ describe('auth api', () => {
     expect(url).toBe('/api/auth/logout');
     expect(init?.method).toBe('POST');
     expect(init?.body).toBeUndefined();
+  });
+
+  test('API calls and OAuth start share the web origin', async () => {
+    vi.stubEnv('VITE_API_URL', 'http://localhost:8080');
+    vi.resetModules();
+    const api = await import('./api');
+    const fetchMock = stubFetch(() =>
+      jsonResponse({ success: true, data: { user } }),
+    );
+
+    await api.signIn({ email: 'ada@example.com', password: 'correct horse' });
+
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/auth/login');
+    expect(api.oauthStartUrl('google')).toBe('/api/auth/oauth/google/start');
   });
 });
