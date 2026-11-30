@@ -2,8 +2,10 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -12,6 +14,7 @@ import (
 type Config struct {
 	Server   ServerConfig
 	Database DatabaseConfig
+	Auth     AuthConfig
 }
 
 type ServerConfig struct {
@@ -26,9 +29,44 @@ type DatabaseConfig struct {
 	URL string
 }
 
+// AuthConfig carries everything the auth feature needs at composition time.
+// Empty provider credentials disable that provider instead of failing startup;
+// a partially configured provider is a configuration error.
+type AuthConfig struct {
+	SessionTTL   time.Duration
+	CookieSecure bool
+	WebAppURL    string
+	PublicAPIURL string
+	Google       OAuthClientConfig
+	Apple        AppleConfig
+}
+
+type OAuthClientConfig struct {
+	ClientID     string
+	ClientSecret string
+}
+
+type AppleConfig struct {
+	ClientID   string
+	TeamID     string
+	KeyID      string
+	PrivateKey string
+}
+
+func (c OAuthClientConfig) Enabled() bool {
+	return c.ClientID != "" || c.ClientSecret != ""
+}
+
+func (c AppleConfig) Enabled() bool {
+	return c.ClientID != "" || c.TeamID != "" || c.KeyID != "" || c.PrivateKey != ""
+}
+
 const (
 	DefaultStartupTimeout  = 10 * time.Second
 	DefaultShutdownTimeout = 10 * time.Second
+	DefaultSessionTTL      = 30 * 24 * time.Hour
+	DefaultWebAppURL       = "http://localhost:3000"
+	DefaultPublicAPIURL    = "http://localhost:8080"
 )
 
 // LoadDotEnv loads a .env file from the working directory when one exists.
@@ -66,6 +104,11 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("invalid GIN_MODE %q", mode)
 	}
 
+	auth, err := loadAuth()
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		Server: ServerConfig{
 			Host:            host,
@@ -75,7 +118,82 @@ func Load() (Config, error) {
 			ShutdownTimeout: DefaultShutdownTimeout,
 		},
 		Database: DatabaseConfig{URL: databaseURL},
+		Auth:     auth,
 	}, nil
+}
+
+func loadAuth() (AuthConfig, error) {
+	sessionTTL := DefaultSessionTTL
+	if value := os.Getenv("SESSION_TTL"); value != "" {
+		parsed, err := time.ParseDuration(value)
+		if err != nil || parsed <= 0 {
+			return AuthConfig{}, fmt.Errorf("invalid SESSION_TTL %q", value)
+		}
+		sessionTTL = parsed
+	}
+
+	cookieSecure := false
+	if value := os.Getenv("SESSION_COOKIE_SECURE"); value != "" {
+		parsed, err := strconv.ParseBool(value)
+		if err != nil {
+			return AuthConfig{}, fmt.Errorf("invalid SESSION_COOKIE_SECURE %q", value)
+		}
+		cookieSecure = parsed
+	}
+
+	webAppURL, err := absoluteURL("WEB_APP_URL", DefaultWebAppURL)
+	if err != nil {
+		return AuthConfig{}, err
+	}
+
+	publicAPIURL, err := absoluteURL("PUBLIC_API_URL", DefaultPublicAPIURL)
+	if err != nil {
+		return AuthConfig{}, err
+	}
+
+	google := OAuthClientConfig{
+		ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+		ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+	}
+	if google.ClientID == "" != (google.ClientSecret == "") {
+		return AuthConfig{}, fmt.Errorf("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together")
+	}
+
+	apple := AppleConfig{
+		ClientID:   os.Getenv("APPLE_CLIENT_ID"),
+		TeamID:     os.Getenv("APPLE_TEAM_ID"),
+		KeyID:      os.Getenv("APPLE_KEY_ID"),
+		PrivateKey: strings.ReplaceAll(os.Getenv("APPLE_PRIVATE_KEY"), `\n`, "\n"),
+	}
+	if apple.Enabled() && (apple.ClientID == "" || apple.TeamID == "" || apple.KeyID == "" || apple.PrivateKey == "") {
+		return AuthConfig{}, fmt.Errorf("APPLE_CLIENT_ID, APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY must be set together")
+	}
+
+	return AuthConfig{
+		SessionTTL:   sessionTTL,
+		CookieSecure: cookieSecure,
+		WebAppURL:    webAppURL,
+		PublicAPIURL: publicAPIURL,
+		Google:       google,
+		Apple:        apple,
+	}, nil
+}
+
+func absoluteURL(env, fallback string) (string, error) {
+	value := os.Getenv(env)
+	if value == "" {
+		value = fallback
+	}
+
+	parsed, err := url.Parse(value)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return "", fmt.Errorf("invalid %s %q", env, value)
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return "", fmt.Errorf("invalid %s %q: scheme must be http or https", env, value)
+	}
+
+	return strings.TrimRight(value, "/"), nil
 }
 
 func (c ServerConfig) Address() string {

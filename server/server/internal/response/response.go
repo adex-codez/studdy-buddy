@@ -21,6 +21,11 @@ func Success(c *gin.Context, data any) {
 	c.JSON(http.StatusOK, Response{Success: true, Data: data})
 }
 
+// Created writes a 201 for a request that created a resource, such as a user.
+func Created(c *gin.Context, data any) {
+	c.JSON(http.StatusCreated, Response{Success: true, Data: data})
+}
+
 // Fail writes the failure that err maps to. Every 5xx is logged once with its
 // cause, since the client only reads a generic message.
 func Fail(c *gin.Context, err error) {

@@ -28,7 +28,9 @@ func TestRouterRequestPipeline(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 
-	engine, err := New(fakeHealthRepository{err: context.Canceled}, config.ServerConfig{Mode: gin.TestMode})
+	engine, err := New(Deps{Health: fakeHealthRepository{err: context.Canceled}}, config.Config{
+		Server: config.ServerConfig{Mode: gin.TestMode},
+	})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}

@@ -7,7 +7,14 @@ package response
 // This file is the only place a code is written down. Every exported string
 // constant whose name starts with Code is a code.
 const (
-	CodeValidationFailed   = "validation_failed"
-	CodeServiceUnavailable = "service_unavailable"
-	CodeInternalError      = "internal_error"
+	CodeValidationFailed    = "validation_failed"
+	CodeServiceUnavailable  = "service_unavailable"
+	CodeInternalError       = "internal_error"
+	CodeForbidden           = "forbidden"
+	CodeUnauthorized        = "unauthorized"
+	CodeInvalidCredentials  = "invalid_credentials"
+	CodeEmailTaken          = "email_taken"
+	CodeAccountConflict     = "account_conflict"
+	CodeProviderUnavailable = "provider_unavailable"
+	CodeOAuthFailed         = "oauth_failed"
 )

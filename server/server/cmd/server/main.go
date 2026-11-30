@@ -8,6 +8,10 @@ import (
 	"os/signal"
 	"syscall"
 
+	"backend/internal/auth"
+	"backend/internal/auth/oauth"
+	authrepository "backend/internal/auth/repository"
+	authservice "backend/internal/auth/service"
 	"backend/internal/config"
 	"backend/internal/database"
 	"backend/internal/health/repository"
@@ -54,8 +58,20 @@ func run() error {
 	defer db.Close()
 	slog.Info("connected to database")
 
+	providers, err := newOAuthProviders(cfg.Auth)
+	if err != nil {
+		return err
+	}
+
+	authService := authservice.New(authservice.Config{
+		Store:      authrepository.New(db),
+		Hasher:     auth.DefaultPasswordHasher(),
+		Providers:  providers,
+		SessionTTL: cfg.Auth.SessionTTL,
+	})
+
 	healthRepository := repository.NewHealthRepository(db)
-	routes, err := router.New(healthRepository, cfg.Server)
+	routes, err := router.New(router.Deps{Health: healthRepository, Auth: authService}, cfg)
 	if err != nil {
 		return fmt.Errorf("create router: %w", err)
 	}
@@ -69,4 +85,26 @@ func run() error {
 		return fmt.Errorf("run server: %w", err)
 	}
 	return nil
+}
+
+func newOAuthProviders(cfg config.AuthConfig) (map[string]oauth.Provider, error) {
+	providers := make(map[string]oauth.Provider, 2)
+
+	if cfg.Google.Enabled() {
+		provider, err := oauth.NewGoogle(cfg.PublicAPIURL, cfg.Google.ClientID, cfg.Google.ClientSecret)
+		if err != nil {
+			return nil, fmt.Errorf("create google provider: %w", err)
+		}
+		providers["google"] = provider
+	}
+
+	if cfg.Apple.Enabled() {
+		provider, err := oauth.NewApple(cfg.PublicAPIURL, cfg.Apple.ClientID, cfg.Apple.TeamID, cfg.Apple.KeyID, cfg.Apple.PrivateKey)
+		if err != nil {
+			return nil, fmt.Errorf("create apple provider: %w", err)
+		}
+		providers["apple"] = provider
+	}
+
+	return providers, nil
 }
