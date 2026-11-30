@@ -54,6 +54,7 @@ src/
   components/auth/        sign-in form and provider icons
   components/ui/          solid-ui components you own
   lib/api.ts              typed auth API client and ApiError
+  lib/api-codes.ts        generated API error codes; do not edit
   lib/auth.tsx            AuthProvider and useAuth session context
   lib/auth-messages.ts    API failure code to user-facing copy
   lib/utils.ts            cn() helper for class merging

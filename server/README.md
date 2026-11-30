@@ -235,3 +235,5 @@ The `Makefile` provides equivalent commands where GNU Make is available: `make r
 ## API error codes
 
 `internal/response/codes.go` is the only list of machine-readable error codes. `internal/response/failures.go` maps each code to its HTTP status and default message, and `From` maps service errors to codes. `go test ./...` fails when a code has no failure entry or a failure has no code.
+
+`web/src/lib/api-codes.ts` is generated from `codes.go` by `server/cmd/apicodes`. Run `task.ps1 generate` to refresh it, and `go test ./...` fails when it is stale.

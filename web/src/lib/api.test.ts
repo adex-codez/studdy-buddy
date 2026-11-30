@@ -102,6 +102,17 @@ describe('auth api', () => {
     });
   });
 
+  test('an unknown failure code becomes internal_error', async () => {
+    stubFetch(() =>
+      jsonResponse({ success: false, code: 'not_a_real_code' }, 500),
+    );
+
+    await expect(getProviders()).rejects.toMatchObject({
+      code: 'internal_error',
+      status: 500,
+    });
+  });
+
   test('getSession treats unauthorized as signed out', async () => {
     stubFetch(() =>
       jsonResponse({ success: false, code: 'unauthorized' }, 401),

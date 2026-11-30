@@ -1,3 +1,5 @@
+import { isApiCode, type ApiCode } from './api-codes';
+
 export type User = {
   id: number;
   email: string;
@@ -43,12 +45,12 @@ type SessionPayload = {
 };
 
 export class ApiError extends Error {
-  readonly code: string;
+  readonly code: ApiCode | 'network_error';
   readonly status: number;
   readonly fields: Record<string, string>;
 
   constructor(
-    code: string,
+    code: ApiCode | 'network_error',
     status: number,
     message: string,
     fields: Record<string, string> = {},
@@ -91,9 +93,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok || payload === null || payload.success !== true) {
     const failure = payload as FailureEnvelope | null;
+    const rawCode = failure?.code;
+    const code = rawCode && isApiCode(rawCode) ? rawCode : 'internal_error';
 
     throw new ApiError(
-      failure?.code ?? 'internal_error',
+      code,
       response.status,
       failure?.error ?? 'Something went wrong. Please try again.',
       failure?.fields ?? {},

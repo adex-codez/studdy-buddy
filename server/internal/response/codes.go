@@ -5,7 +5,8 @@ package response
 // change, and adding one obliges the client to handle it.
 //
 // This file is the only place a code is written down. Every exported string
-// constant whose name starts with Code is a code.
+// constant whose name starts with Code is a code. `server/cmd/apicodes`
+// generates `web/src/lib/api-codes.ts` from this file, so the two cannot drift.
 const (
 	CodeValidationFailed    = "validation_failed"
 	CodeServiceUnavailable  = "service_unavailable"
