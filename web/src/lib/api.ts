@@ -66,7 +66,7 @@ export class ApiError extends Error {
 // The API is same-origin in every supported deployment. Vite proxies /api to
 // the Go server during development, and production serves both behind one
 // origin. That keeps the session cookie first-party.
-const API_BASE = import.meta.env.VITE_API_URL;
+const API_BASE = '';
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -148,5 +148,5 @@ export async function signOut(): Promise<void> {
 }
 
 export function oauthStartUrl(provider: OAuthProvider): string {
-  return `/api/auth/oauth/${provider}/start`;
+  return `${API_BASE}/api/auth/oauth/${provider}/start`;
 }
