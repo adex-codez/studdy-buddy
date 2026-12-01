@@ -2,3 +2,71 @@
 
 @import 'tailwindcss';
 @import './solid-ui.css';
+
+:root {
+  color-scheme: light;
+  --background: #f2f7fc;
+  --foreground: #1d3148;
+  --card: #ffffff;
+  --card-foreground: #1d3148;
+  --popover: #ffffff;
+  --popover-foreground: #1d3148;
+  --primary: #2670bd;
+  --primary-foreground: #ffffff;
+  --secondary: #e5f0fb;
+  --secondary-foreground: #1d3148;
+  --muted: #e5f0fb;
+  --muted-foreground: #536a81;
+  --accent: #eaf3fd;
+  --accent-foreground: #1d3148;
+  --border: #dae5ef;
+  --input: #dae5ef;
+  --ring: #2670bd;
+  --chart-1: #2670bd;
+  --chart-2: #edb64e;
+  --chart-3: #3d806e;
+  --chart-4: #687c91;
+  --chart-5: #1d3148;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1d3148;
+  --sidebar-primary: #2670bd;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e5f0fb;
+  --sidebar-accent-foreground: #1d3148;
+  --sidebar-border: #dae5ef;
+  --sidebar-ring: #2670bd;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #13263a;
+  --foreground: #f2f7fc;
+  --card: #1d3148;
+  --card-foreground: #f2f7fc;
+  --popover: #1d3148;
+  --popover-foreground: #f2f7fc;
+  --primary: #66a7e6;
+  --primary-foreground: #13263a;
+  --secondary: #27435e;
+  --secondary-foreground: #f2f7fc;
+  --muted: #27435e;
+  --muted-foreground: #b6c7d7;
+  --accent: #27435e;
+  --accent-foreground: #f2f7fc;
+  --border: #36536e;
+  --input: #36536e;
+  --ring: #66a7e6;
+  --chart-1: #66a7e6;
+  --chart-2: #edb64e;
+  --chart-3: #75b49d;
+  --chart-4: #b6c7d7;
+  --chart-5: #f2f7fc;
+  --sidebar: #1d3148;
+  --sidebar-foreground: #f2f7fc;
+  --sidebar-primary: #66a7e6;
+  --sidebar-primary-foreground: #13263a;
+  --sidebar-accent: #27435e;
+  --sidebar-accent-foreground: #f2f7fc;
+  --sidebar-border: #36536e;
+  --sidebar-ring: #66a7e6;
+}
