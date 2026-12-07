@@ -4,6 +4,77 @@
 @import './solid-ui.css';
 
 :root {
+  --page: #eff5fb;
+  --page-dot: rgb(196 214 231 / 0.7);
+  --panel: #ffffff;
+  --hairline: #d9e5f0;
+  --ink: #1d3148;
+  --ink-soft: #5a7088;
+  --accent-growth: #347a67;
+  --accent-amber: #d99a2b;
+  --accent-cobalt: #2670bd;
+  --accent-plum: #77599a;
+  --accent-clay: #c2673f;
+}
+
+.dark {
+  --page: #122436;
+  --page-dot: rgb(255 255 255 / 0.08);
+  --panel: #1d3148;
+  --hairline: #36536e;
+  --ink: #f2f7fc;
+  --ink-soft: #b6c7d7;
+  --accent-growth: #75b49d;
+  --accent-amber: #edb64e;
+  --accent-cobalt: #66a7e6;
+  --accent-plum: #b39ddb;
+  --accent-clay: #e6a07c;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-hairline: var(--hairline);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent-growth: var(--accent-growth);
+  --color-accent-amber: var(--accent-amber);
+  --color-accent-cobalt: var(--accent-cobalt);
+  --color-accent-plum: var(--accent-plum);
+  --color-accent-clay: var(--accent-clay);
+}
+
+@layer components {
+  .dashboard-canvas {
+    background-color: var(--page);
+    background-image: radial-gradient(var(--page-dot) 1px, transparent 1px);
+    background-position: -1px -1px;
+    background-size: 22px 22px;
+  }
+}
+
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.shelf-caret {
+  animation: caret-blink 1.1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-caret {
+    animation: none;
+  }
+}
+
+:root {
   color-scheme: light;
   --background: #f2f7fc;
   --foreground: #1d3148;
