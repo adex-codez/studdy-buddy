@@ -8,14 +8,18 @@ package response
 // constant whose name starts with Code is a code. `server/cmd/apicodes`
 // generates `web/src/lib/api-codes.ts` from this file, so the two cannot drift.
 const (
-	CodeValidationFailed    = "validation_failed"
-	CodeServiceUnavailable  = "service_unavailable"
-	CodeInternalError       = "internal_error"
-	CodeForbidden           = "forbidden"
-	CodeUnauthorized        = "unauthorized"
-	CodeInvalidCredentials  = "invalid_credentials"
-	CodeEmailTaken          = "email_taken"
-	CodeAccountConflict     = "account_conflict"
-	CodeProviderUnavailable = "provider_unavailable"
-	CodeOAuthFailed         = "oauth_failed"
+	CodeValidationFailed      = "validation_failed"
+	CodeServiceUnavailable    = "service_unavailable"
+	CodeInternalError         = "internal_error"
+	CodeForbidden             = "forbidden"
+	CodeUnauthorized          = "unauthorized"
+	CodeInvalidCredentials    = "invalid_credentials"
+	CodeEmailTaken            = "email_taken"
+	CodeAccountConflict       = "account_conflict"
+	CodeProviderUnavailable   = "provider_unavailable"
+	CodeOAuthFailed           = "oauth_failed"
+	CodeBookNotFound          = "book_not_found"
+	CodeUnsupportedBookFormat = "unsupported_book_format"
+	CodeBookUnreadable        = "book_unreadable"
+	CodeBookTooLarge          = "book_too_large"
 )

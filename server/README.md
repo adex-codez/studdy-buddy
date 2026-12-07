@@ -66,6 +66,12 @@ internal/auth/service     auth use cases: sign-up, sign-in, sessions, identity l
 internal/auth/repository  auth persistence interface and PostgreSQL adapter
 internal/auth/oauth       Google and Apple OIDC clients, PKCE, Apple client secret
 internal/auth/storefake   in-memory store used by service and handler tests
+internal/book             book and section domain types
+internal/book/handler     HTTP transport for uploading and reading books
+internal/book/service     book use cases: idempotent upload, listing, reading
+internal/book/repository  book persistence interface and PostgreSQL adapter
+internal/book/parse       PDF and EPUB section extraction
+internal/book/storefake   in-memory store used by service and handler tests
 internal/health/handler   HTTP transport and response mapping for health checks
 internal/health/service   health check behavior
 internal/health/repository persistence interface and PostgreSQL adapter for health checks
@@ -141,6 +147,36 @@ The auth schema is in `db/migrations/00001_create_auth.sql` and creates `users`,
 .\task.ps1 migrate-up
 ```
 
+## Books
+
+A signed-in user uploads a PDF or EPUB. The server extracts the book's
+sections, stores the book, its original file, and its sections, and leaves the
+book in `pending_review`. Every route requires a session; `POST` also requires
+a same-origin request.
+
+Endpoints under `/api/books`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/` | Upload a book as multipart field `file`. Returns `201` with `{book, sections}`, or `200` with the existing book when this user already uploaded the same file. |
+| `GET` | `/` | List the user's books, newest first, as `{books}`. |
+| `GET` | `/:id` | Return one of the user's books as `{book, sections}`, or `404 book_not_found`. |
+
+Sections carry their position, depth, title, PDF page range, a short
+whitespace-collapsed `snippet`, and the `characters` count of their text. The
+full text is not returned yet.
+
+Limits and errors:
+
+- The request body is capped at 50 MiB; a larger one returns `413 book_too_large`.
+- Only PDF and EPUB are accepted; anything else returns `415 unsupported_book_format`.
+- A PDF or EPUB that cannot be read returns `422 book_unreadable`.
+- An upload may take up to 2 minutes; the server's 15-second timeouts are extended for that request.
+- Re-uploading is idempotent: books are keyed by the SHA-256 of the file per user, so a retry or a concurrent duplicate returns the same book.
+
+The schema is in `db/migrations/00002_create_books.sql` and creates `books`,
+`book_files`, and `book_sections`.
+
 ## Health check
 
 ```sh
@@ -195,7 +231,7 @@ Lint configuration lives in `.golangci.yml`. `.\task.ps1 lint` runs golangci-lin
 
 ## Migrations for future schema changes
 
-Auth requires the migrations in `db/migrations`; health checks do not. Add new
+Auth and books require the migrations in `db/migrations`; health checks do not. Add new
 Goose files there before running these commands.
 
 PowerShell:
@@ -219,15 +255,15 @@ go run ./cmd/migrate down
 ```
 
 Migration files belong in `db/migrations` and are executed by Goose. The
-directory contains `00001_create_auth.sql`; add new files for later schema
-changes.
+directory contains `00001_create_auth.sql` and `00002_create_books.sql`; add
+new files for later schema changes.
 
 ## sqlc
 
 Application SQL queries belong in `db/queries`, and generated code is written to
-`internal/database/generated`. Auth queries live in `db/queries/auth.sql`; the
-repository adapter in `internal/auth/repository` calls the generated methods and
-maps the rows to domain types.
+`internal/database/generated`. Each feature has its own query file, such as
+`db/queries/auth.sql` and `db/queries/books.sql`; the feature's repository
+adapter calls the generated methods and maps the rows to domain types.
 
 ```sh
 go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.28.0 generate

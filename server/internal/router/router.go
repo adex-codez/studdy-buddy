@@ -5,6 +5,8 @@ import (
 
 	authhandler "backend/internal/auth/handler"
 	authservice "backend/internal/auth/service"
+	bookhandler "backend/internal/book/handler"
+	bookservice "backend/internal/book/service"
 	"backend/internal/config"
 	healthhandler "backend/internal/health/handler"
 	"backend/internal/health/repository"
@@ -15,6 +17,7 @@ import (
 type Deps struct {
 	Health repository.HealthRepository
 	Auth   *authservice.Service
+	Books  *bookservice.Service
 }
 
 func New(deps Deps, cfg config.Config) (*gin.Engine, error) {
@@ -34,12 +37,18 @@ func New(deps Deps, cfg config.Config) (*gin.Engine, error) {
 	engine.GET("/ready", h.Ready)
 
 	if deps.Auth != nil {
+		api := engine.Group("/api")
+
 		authHandler := authhandler.New(deps.Auth, authhandler.Config{
 			WebAppURL:  cfg.Auth.WebAppURL,
 			Secure:     cfg.Auth.CookieSecure,
 			SessionTTL: cfg.Auth.SessionTTL,
 		})
-		authHandler.Register(engine.Group("/api"))
+		authHandler.Register(api)
+
+		if deps.Books != nil {
+			bookhandler.New(deps.Books, bookhandler.Config{}).Register(api, authHandler.RequireUser)
+		}
 	}
 
 	return engine, nil

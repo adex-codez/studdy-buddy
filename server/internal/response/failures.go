@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"backend/internal/auth"
+	"backend/internal/book"
 	"backend/internal/service"
 )
 
@@ -14,16 +15,20 @@ type failure struct {
 }
 
 var failures = map[string]failure{
-	CodeValidationFailed:    {http.StatusBadRequest, "validation failed"},
-	CodeServiceUnavailable:  {http.StatusServiceUnavailable, "service unavailable"},
-	CodeInternalError:       {http.StatusInternalServerError, "something went wrong"},
-	CodeForbidden:           {http.StatusForbidden, "request origin is not allowed"},
-	CodeUnauthorized:        {http.StatusUnauthorized, "authentication required"},
-	CodeInvalidCredentials:  {http.StatusUnauthorized, "invalid email or password"},
-	CodeEmailTaken:          {http.StatusConflict, "email is already registered"},
-	CodeAccountConflict:     {http.StatusConflict, "account exists with a different sign-in method"},
-	CodeProviderUnavailable: {http.StatusServiceUnavailable, "sign-in provider is unavailable"},
-	CodeOAuthFailed:         {http.StatusBadRequest, "social sign-in failed"},
+	CodeValidationFailed:      {http.StatusBadRequest, "validation failed"},
+	CodeServiceUnavailable:    {http.StatusServiceUnavailable, "service unavailable"},
+	CodeInternalError:         {http.StatusInternalServerError, "something went wrong"},
+	CodeForbidden:             {http.StatusForbidden, "request origin is not allowed"},
+	CodeUnauthorized:          {http.StatusUnauthorized, "authentication required"},
+	CodeInvalidCredentials:    {http.StatusUnauthorized, "invalid email or password"},
+	CodeEmailTaken:            {http.StatusConflict, "email is already registered"},
+	CodeAccountConflict:       {http.StatusConflict, "account exists with a different sign-in method"},
+	CodeProviderUnavailable:   {http.StatusServiceUnavailable, "sign-in provider is unavailable"},
+	CodeOAuthFailed:           {http.StatusBadRequest, "social sign-in failed"},
+	CodeBookNotFound:          {http.StatusNotFound, "book not found"},
+	CodeUnsupportedBookFormat: {http.StatusUnsupportedMediaType, "upload a PDF or EPUB file"},
+	CodeBookUnreadable:        {http.StatusUnprocessableEntity, "the book could not be read"},
+	CodeBookTooLarge:          {http.StatusRequestEntityTooLarge, "the book file is too large"},
 }
 
 type Problem struct {
@@ -53,6 +58,12 @@ func From(err error) Problem {
 		return Problem{Code: CodeProviderUnavailable}
 	case errors.Is(err, auth.ErrOAuthFailed):
 		return Problem{Code: CodeOAuthFailed}
+	case errors.Is(err, book.ErrNotFound):
+		return Problem{Code: CodeBookNotFound}
+	case errors.Is(err, book.ErrUnsupportedFormat):
+		return Problem{Code: CodeUnsupportedBookFormat}
+	case errors.Is(err, book.ErrUnreadable):
+		return Problem{Code: CodeBookUnreadable}
 	}
 
 	return Problem{Code: CodeInternalError}

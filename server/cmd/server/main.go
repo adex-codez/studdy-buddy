@@ -12,6 +12,9 @@ import (
 	"backend/internal/auth/oauth"
 	authrepository "backend/internal/auth/repository"
 	authservice "backend/internal/auth/service"
+	"backend/internal/book/parse"
+	bookrepository "backend/internal/book/repository"
+	bookservice "backend/internal/book/service"
 	"backend/internal/config"
 	"backend/internal/database"
 	"backend/internal/health/repository"
@@ -70,8 +73,16 @@ func run() error {
 		SessionTTL: cfg.Auth.SessionTTL,
 	})
 
+	parser := parse.New()
+	defer func() {
+		if err := parser.Close(); err != nil {
+			slog.Warn("close book parser", "error", err)
+		}
+	}()
+	bookService := bookservice.New(bookrepository.New(db), parser)
+
 	healthRepository := repository.NewHealthRepository(db)
-	routes, err := router.New(router.Deps{Health: healthRepository, Auth: authService}, cfg)
+	routes, err := router.New(router.Deps{Health: healthRepository, Auth: authService, Books: bookService}, cfg)
 	if err != nil {
 		return fmt.Errorf("create router: %w", err)
 	}

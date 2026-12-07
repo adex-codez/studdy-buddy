@@ -8,6 +8,34 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Book struct {
+	ID         int64              `json:"id"`
+	UserID     int64              `json:"user_id"`
+	Title      string             `json:"title"`
+	Format     string             `json:"format"`
+	Status     string             `json:"status"`
+	Source     string             `json:"source"`
+	PageCount  int32              `json:"page_count"`
+	FileSha256 []byte             `json:"file_sha256"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+type BookFile struct {
+	BookID  int64  `json:"book_id"`
+	Content []byte `json:"content"`
+}
+
+type BookSection struct {
+	ID        int64       `json:"id"`
+	BookID    int64       `json:"book_id"`
+	Position  int32       `json:"position"`
+	Depth     int32       `json:"depth"`
+	Title     string      `json:"title"`
+	PageStart pgtype.Int4 `json:"page_start"`
+	PageEnd   pgtype.Int4 `json:"page_end"`
+	Text      string      `json:"text"`
+}
+
 type OauthAccount struct {
 	ID             int64              `json:"id"`
 	UserID         int64              `json:"user_id"`
