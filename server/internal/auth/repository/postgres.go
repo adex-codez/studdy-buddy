@@ -5,12 +5,12 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"backend/internal/auth"
 	"backend/internal/auth/service"
+	"backend/internal/database"
 	dbgen "backend/internal/database/generated"
 )
 
@@ -32,7 +32,7 @@ func (r *Postgres) CreateUser(ctx context.Context, params service.CreateUserPara
 		PasswordHash:  params.PasswordHash,
 		EmailVerified: params.EmailVerified,
 	})
-	if isUniqueViolation(err, "users_email_key") {
+	if database.IsUniqueViolation(err, "users_email_key") {
 		return auth.User{}, auth.ErrEmailTaken
 	}
 	if err != nil {
@@ -127,7 +127,7 @@ func (r *Postgres) CreateIdentity(ctx context.Context, params service.CreateIden
 		ProviderUserID: params.Subject,
 		Email:          params.Email,
 	})
-	if isUniqueViolation(err, "oauth_accounts_provider_subject_key") {
+	if database.IsUniqueViolation(err, "oauth_accounts_provider_subject_key") {
 		return auth.ErrIdentityTaken
 	}
 
@@ -142,13 +142,4 @@ func newUser(id int64, email, displayName, passwordHash string, emailVerified bo
 		PasswordHash:  passwordHash,
 		EmailVerified: emailVerified,
 	}
-}
-
-func isUniqueViolation(err error, constraint string) bool {
-	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) {
-		return false
-	}
-
-	return pgErr.Code == "23505" && pgErr.ConstraintName == constraint
 }

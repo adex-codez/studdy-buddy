@@ -158,6 +158,38 @@ func (h *Handler) session(c *gin.Context) {
 	response.Success(c, sessionResponse{User: toUserResponse(user)})
 }
 
+// RequireUser is middleware for routes that need a signed-in user. It stores
+// the user on the request context for auth.UserFromContext. Unsafe methods
+// also get the same-origin check the auth routes use, since the session cookie
+// authorizes them.
+func (h *Handler) RequireUser(c *gin.Context) {
+	if !isSafeMethod(c.Request.Method) && !h.requireSameOrigin(c) {
+		c.Abort()
+		return
+	}
+
+	token, err := c.Cookie(h.sessionCookieName())
+	if err != nil {
+		response.Fail(c, auth.ErrUnauthorized)
+		c.Abort()
+		return
+	}
+
+	user, err := h.service.Session(c.Request.Context(), token)
+	if err != nil {
+		response.Fail(c, err)
+		c.Abort()
+		return
+	}
+
+	c.Request = c.Request.WithContext(auth.WithUser(c.Request.Context(), user))
+	c.Next()
+}
+
+func isSafeMethod(method string) bool {
+	return method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
+}
+
 func (h *Handler) providers(c *gin.Context) {
 	response.Success(c, h.service.Providers())
 }

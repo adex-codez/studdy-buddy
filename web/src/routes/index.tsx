@@ -1,114 +1,81 @@
-import { Show, createSignal } from 'solid-js';
+import { For, Show } from 'solid-js';
 
+import { BrandLockup, BrandMark } from '~/components/dashboard/brand';
+import { Dashboard } from '~/components/dashboard/dashboard';
 import { Button } from '~/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card';
 import { useAuth } from '~/lib/auth';
+
+const skeletonCards = [0, 1, 2, 3, 4, 5];
 
 export default function Home() {
   const auth = useAuth();
-  const [signOutError, setSignOutError] = createSignal('');
-  const [signingOut, setSigningOut] = createSignal(false);
-
-  async function handleSignOut() {
-    setSignOutError('');
-    setSigningOut(true);
-    try {
-      await auth.signOut();
-    } catch {
-      setSignOutError('Could not sign out. Please try again.');
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   return (
-    <main class="flex min-h-screen items-center justify-center p-6">
-      <div class="w-full max-w-md">
-        <Show fallback={<LoadingCard />} when={auth.user() !== undefined}>
-          <Show fallback={<SignedOutCard />} when={auth.user()}>
-            {(user) => (
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    Welcome, {user().displayName || user().email}
-                  </CardTitle>
-                  <CardDescription>
-                    Your Studdy Buddy account is ready.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-4">
-                  <div class="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-                    <p class="font-medium break-all">{user().email}</p>
-                    <p class="text-muted-foreground">
-                      {user().hasPassword
-                        ? 'Email and password sign-in'
-                        : 'Social sign-in'}
-                    </p>
-                  </div>
+    <Show fallback={<DashboardSkeleton />} when={auth.user() !== undefined}>
+      <Show fallback={<SignedOut />} when={auth.user()}>
+        {(user) => <Dashboard onSignOut={auth.signOut} user={user()} />}
+      </Show>
+    </Show>
+  );
+}
 
-                  <Show when={signOutError()}>
-                    {(message) => (
-                      <p
-                        class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                        role="alert"
-                      >
-                        {message()}
-                      </p>
-                    )}
-                  </Show>
+function SignedOut() {
+  return (
+    <div class="dashboard-canvas flex min-h-screen flex-col">
+      <header class="mx-auto flex h-16 w-full max-w-7xl items-center px-5 sm:px-8">
+        <BrandLockup />
+      </header>
 
-                  <Button
-                    disabled={signingOut()}
-                    onClick={() => void handleSignOut()}
-                    size="lg"
-                    variant="outline"
-                  >
-                    {signingOut() ? 'Signing out…' : 'Sign out'}
-                  </Button>
-                </CardContent>
-              </Card>
+      <main class="grid flex-1 place-items-center px-5 py-12">
+        <div class="w-full max-w-md rounded-3xl border border-hairline bg-panel p-8 text-center">
+          <BrandMark class="mx-auto size-12 rounded-2xl" />
+          <h1 class="mt-5 text-2xl font-semibold tracking-[-0.03em] text-ink">
+            Study, one lesson at a time.
+          </h1>
+          <p class="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">
+            Sign in or create an account to see your lesson shelf.
+          </p>
+          <div class="mt-6 grid gap-2">
+            <Button as="a" href="/signup" size="lg">
+              Create an account
+            </Button>
+            <Button as="a" href="/login" size="lg" variant="outline">
+              Sign in
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div class="dashboard-canvas min-h-screen">
+      <header class="border-b border-hairline/80">
+        <div class="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:px-8">
+          <div class="flex items-center gap-2.5">
+            <div class="size-8 animate-pulse rounded-[10px] bg-ink/10 motion-reduce:animate-none" />
+            <div class="h-3.5 w-28 animate-pulse rounded-full bg-ink/10 motion-reduce:animate-none" />
+          </div>
+          <div class="h-9 w-36 animate-pulse rounded-full bg-ink/10 motion-reduce:animate-none" />
+        </div>
+      </header>
+
+      <main class="mx-auto w-full max-w-7xl px-5 pt-10 pb-24 sm:px-8 sm:pt-14">
+        <div class="flex flex-col gap-2 border-b border-hairline pb-6">
+          <div class="h-9 w-56 animate-pulse rounded-lg bg-ink/10 motion-reduce:animate-none" />
+          <div class="h-3.5 w-64 animate-pulse rounded-full bg-ink/10 motion-reduce:animate-none" />
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2 xl:grid-cols-3">
+          <For each={skeletonCards}>
+            {() => (
+              <div class="h-[164px] animate-pulse rounded-2xl border border-hairline bg-panel motion-reduce:animate-none" />
             )}
-          </Show>
-        </Show>
-      </div>
-    </main>
-  );
-}
-
-function LoadingCard() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Studdy Buddy</CardTitle>
-        <CardDescription>Checking your session…</CardDescription>
-      </CardHeader>
-    </Card>
-  );
-}
-
-function SignedOutCard() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Studdy Buddy</CardTitle>
-        <CardDescription>
-          Sign in or create an account to start studying.
-        </CardDescription>
-      </CardHeader>
-      <CardContent class="flex flex-col gap-2">
-        <Button as="a" href="/signup" size="lg">
-          Create an account
-        </Button>
-        <Button as="a" href="/login" size="lg" variant="outline">
-          Sign in
-        </Button>
-      </CardContent>
-    </Card>
+          </For>
+        </div>
+      </main>
+    </div>
   );
 }

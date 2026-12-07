@@ -9,6 +9,9 @@
 
 export const API_CODES = [
   'account_conflict',
+  'book_not_found',
+  'book_too_large',
+  'book_unreadable',
   'email_taken',
   'forbidden',
   'internal_error',
@@ -17,6 +20,7 @@ export const API_CODES = [
   'provider_unavailable',
   'service_unavailable',
   'unauthorized',
+  'unsupported_book_format',
   'validation_failed',
 ] as const;
 
